@@ -4,7 +4,7 @@ Linux（Xvfb）で開発・確認してきた互換レイヤ PoC を、macOS 実
 
 ## 1. セットアップ（初回 15〜30 分程度）
 
-前提: macOS 13 以降、Xcode Command Line Tools（`xcode-select --install`）、git。
+前提: macOS 13 以降、Xcode Command Line Tools（`xcode-select --install`）、**git 2.43 以上**（Apple 同梱の git 2.39 では不可。`brew install git`）。
 .NET 10 SDK は入っていれば流用し、なければ `$GE_WORK/dotnet` に自動で入れます。
 
 ```sh
@@ -60,7 +60,9 @@ Linux で動作確認済みの項目です。macOS でも同じに動くかを�
 | フォントの見た目、文字幅、行の高さが合わない | Segoe UI→.AppleSystemUIFont、Consolas→Menlo に置き換えている（設定済み） | `Shim/Drawing/Font.cs`、`TextMetrics.cs` |
 | ⌘ ショートカットが効かない、または Ctrl と重複する | Meta→Control の読み替え | `Shim/Forms/InputState.cs` |
 | メニューバーが画面上部ではなくウィンドウ内に出る | MenuStrip をウィンドウ内に描いている（現状の仕様） | `Shim/Forms/ToolStrip.cs`（NativeMenu 対応は今後の課題） |
-| git が古いという警告や、設定チェックでの停止 | Apple git のバージョン | Homebrew の git を使う |
+| リビジョングラフにブランチ/タグのラベルが出ない（git が古いという警告も出る） | Apple git 2.39 に `for-each-ref --exclude`（2.42 で追加）がない【実機で確認】 | `brew install git` で 2.43 以上を PATH の先頭に置く |
+| 起動直後に `Avalonia.Native was not able to start the RenderTimer`（-6661） | ディスプレイがスリープ中か画面ロック中で、使えるディスプレイが 0 台【実機で確認】 | ディスプレイを起こしてから起動する（リモートからなら `caffeinate -u -t 120 &`） |
+| 起動直後に `Stack overflow`（`ManagedExtensibility.CurrentDomain_AssemblyResolve` の再帰） | UI カルチャが日本語のとき、.NET の例外メッセージ用リソースを探す処理と上流の AssemblyResolve が無限に再帰する【実機で確認】 | StartupHook が UI カルチャを en-US に固定する（`GE_KEEP_UI_CULTURE=1` で無効化） |
 | `GE_SOFTWARE_RENDERING` | X11 専用なので macOS では無視される | `Shim/Forms/Application.cs` |
 
 ## 5. デバッグ用の環境変数
