@@ -183,12 +183,13 @@ public static class TextRenderer
     private static void Draw(IDeviceContext dc, string? text, Font? font, Rectangle bounds, Color color, TextFormatFlags flags)
     {
         if (dc is not Graphics g || string.IsNullOrEmpty(text)) return;
-        StringFormat sf = new()
-        {
-            Alignment = (flags & TextFormatFlags.HorizontalCenter) != 0 ? StringAlignment.Center : (flags & TextFormatFlags.Right) != 0 ? StringAlignment.Far : StringAlignment.Near,
-            LineAlignment = (flags & TextFormatFlags.VerticalCenter) != 0 ? StringAlignment.Center : (flags & TextFormatFlags.Bottom) != 0 ? StringAlignment.Far : StringAlignment.Near,
-        };
-        g.DrawString((flags & TextFormatFlags.NoPrefix) != 0 ? text : TextMetrics.StripMnemonic(text), font ?? Control.DefaultFont, new SolidBrush(color), bounds, sf);
+        StringAlignment h = (flags & TextFormatFlags.HorizontalCenter) != 0 ? StringAlignment.Center : (flags & TextFormatFlags.Right) != 0 ? StringAlignment.Far : StringAlignment.Near;
+        StringAlignment v = (flags & TextFormatFlags.VerticalCenter) != 0 ? StringAlignment.Center : (flags & TextFormatFlags.Bottom) != 0 ? StringAlignment.Far : StringAlignment.Near;
+        bool wrap = (flags & TextFormatFlags.WordBreak) != 0 && (flags & TextFormatFlags.SingleLine) == 0;
+        bool ellipsis = (flags & (TextFormatFlags.EndEllipsis | TextFormatFlags.WordEllipsis | TextFormatFlags.PathEllipsis)) != 0;
+        string s = (flags & TextFormatFlags.NoPrefix) != 0 ? text : TextMetrics.StripMnemonic(text);
+        Avalonia.Rect r = new(bounds.X, bounds.Y, Math.Max(0, bounds.Width), Math.Max(0, bounds.Height));
+        g.DrawText(s, font ?? Control.DefaultFont, color, r, h, v, wrap, ellipsis);
     }
 }
 
@@ -225,7 +226,16 @@ public class ToolTip : Component, IExtenderProvider
     private readonly Dictionary<Control, string> _tips = [];
     public ToolTip() { }
     public ToolTip(IContainer cont) : this() { cont.Add(this); }
-    public bool Active { get; set; } = true;
+    public bool Active
+    {
+        get;
+        set
+        {
+            if (field == value) return;
+            field = value;
+            foreach ((Control c, string t) in _tips) Apply(c, value ? t : null);
+        }
+    } = true;
     public int AutomaticDelay { get; set; } = 500;
     public int AutoPopDelay { get; set; } = 5000;
     public int InitialDelay { get; set; } = 500;
@@ -242,10 +252,30 @@ public class ToolTip : Component, IExtenderProvider
     public object? Tag { get; set; }
     public bool CanExtend(object target) => target is Control;
     public string? GetToolTip(Control? control) => control is not null && _tips.TryGetValue(control, out string? t) ? t : null;
+    private readonly HashSet<Control> _wired = [];
+
     public void SetToolTip(Control control, string? caption)
     {
         if (string.IsNullOrEmpty(caption)) _tips.Remove(control); else _tips[control] = caption;
-        AC.ToolTip.SetTip(control.Native, caption);
+        Apply(control, Active ? caption : null);
+    }
+
+    private void Apply(Control control, string? caption)
+    {
+        AC.Control native = control.Native;
+        if (_wired.Add(control))
+        {
+            native.AddHandler(AC.ToolTip.ToolTipOpeningEvent, (_, e) =>
+            {
+                PopupEventArgs pe = new(control.FindForm(), control, IsBalloon, Size.Empty);
+                Popup?.Invoke(this, pe);
+                if (pe.Cancel) e.Cancel = true;
+            });
+            AC.ToolTip.SetShowDelay(native, InitialDelay);
+            AC.ToolTip.SetVerticalOffset(native, 22); // WinForms shows tips below the cursor, never under it
+        }
+        // An empty string would still open an (empty) Avalonia tooltip: only non-empty captions are tips.
+        AC.ToolTip.SetTip(native, string.IsNullOrEmpty(caption) ? null : caption);
     }
     public void Show(string? text, IWin32Window window) { }
     public void Show(string? text, IWin32Window window, int duration) { }

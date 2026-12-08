@@ -74,10 +74,29 @@ internal static class PathExt
 
 public sealed class Matrix : MarshalByRefObject, IDisposable
 {
+    internal Avalonia.Matrix Value { get; private set; } = Avalonia.Matrix.Identity;
     public Matrix() { }
-    public Matrix(float m11, float m12, float m21, float m22, float dx, float dy) { }
-    public void Translate(float x, float y) { }
-    public void Scale(float x, float y) { }
+    internal Matrix(Avalonia.Matrix m) { Value = m; }
+    public Matrix(float m11, float m12, float m21, float m22, float dx, float dy) { Value = new Avalonia.Matrix(m11, m12, m21, m22, dx, dy); }
+    public float[] Elements => [(float)Value.M11, (float)Value.M12, (float)Value.M21, (float)Value.M22, (float)Value.M31, (float)Value.M32];
+    public float OffsetX => (float)Value.M31;
+    public float OffsetY => (float)Value.M32;
+    public bool IsIdentity => Value.IsIdentity;
+    public bool IsInvertible => Value.HasInverse;
+    private void Apply(Avalonia.Matrix m, MatrixOrder order) => Value = order == MatrixOrder.Prepend ? m * Value : Value * m;
+    public void Translate(float x, float y) => Translate(x, y, MatrixOrder.Prepend);
+    public void Translate(float x, float y, MatrixOrder order) => Apply(Avalonia.Matrix.CreateTranslation(x, y), order);
+    public void Scale(float x, float y) => Scale(x, y, MatrixOrder.Prepend);
+    public void Scale(float x, float y, MatrixOrder order) => Apply(Avalonia.Matrix.CreateScale(x, y), order);
+    public void Rotate(float angle) => Rotate(angle, MatrixOrder.Prepend);
+    public void Rotate(float angle, MatrixOrder order) => Apply(Avalonia.Matrix.CreateRotation(angle * Math.PI / 180), order);
+    public void Multiply(Matrix m) => Multiply(m, MatrixOrder.Prepend);
+    public void Multiply(Matrix m, MatrixOrder order) => Apply(m.Value, order);
+    public void Invert() { if (Value.TryInvert(out Avalonia.Matrix inv)) Value = inv; }
+    public void Reset() => Value = Avalonia.Matrix.Identity;
+    public void TransformPoints(PointF[] pts) { for (int i = 0; i < pts.Length; i++) { Avalonia.Point p = new Avalonia.Point(pts[i].X, pts[i].Y).Transform(Value); pts[i] = new PointF((float)p.X, (float)p.Y); } }
+    public void TransformPoints(Point[] pts) { for (int i = 0; i < pts.Length; i++) { Avalonia.Point p = new Avalonia.Point(pts[i].X, pts[i].Y).Transform(Value); pts[i] = new Point((int)Math.Round(p.X), (int)Math.Round(p.Y)); } }
+    public Matrix Clone() => new(Value);
     public void Dispose() { }
 }
 

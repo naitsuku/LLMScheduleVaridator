@@ -22,7 +22,6 @@ static int seen_GetClassNameW; long GetClassNameW(void){ note("GetClassNameW", &
 static int seen_GetComboBoxInfo; long GetComboBoxInfo(void){ note("GetComboBoxInfo", &seen_GetComboBoxInfo); return 0; }
 static int seen_GetCurrentThreadId; long GetCurrentThreadId(void){ note("GetCurrentThreadId", &seen_GetCurrentThreadId); return 0; }
 static int seen_GetDC; long GetDC(void){ note("GetDC", &seen_GetDC); return 0; }
-static int seen_GetDeviceCaps; long GetDeviceCaps(void){ note("GetDeviceCaps", &seen_GetDeviceCaps); return 0; }
 static int seen_GetLongPathNameW; long GetLongPathNameW(void){ note("GetLongPathNameW", &seen_GetLongPathNameW); return 0; }
 static int seen_GetProcAddress; long GetProcAddress(void){ note("GetProcAddress", &seen_GetProcAddress); return 0; }
 static int seen_GetRunningObjectTable; long GetRunningObjectTable(void){ note("GetRunningObjectTable", &seen_GetRunningObjectTable); return 0; }

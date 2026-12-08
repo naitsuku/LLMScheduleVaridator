@@ -8,8 +8,10 @@ HERE=$(cd "$(dirname "$0")" && pwd)
   echo '#include <stdio.h>'
   echo '#include <stdlib.h>'
   echo 'static void note(const char* n, int* seen){ if(!*seen){ *seen=1; if(getenv("GE_WIN32STUB_LOG")) fprintf(stderr,"[win32stub] %s\n", n);} }'
+  OVR=$(grep -oE '^[a-zA-Z_ *]+ ([A-Za-z0-9_]+)\(' "$HERE/overrides.c" | sed -E 's/.* ([A-Za-z0-9_]+)\($/\1/')
   while read -r n; do
+    echo " $OVR " | tr '\n' ' ' | grep -qw "$n" && continue
     [ -n "$n" ] && echo "static int seen_$n; long $n(void){ note(\"$n\", &seen_$n); return 0; }"
   done < "$HERE/entries.txt"
 } > "$HERE/win32stub.c"
-gcc -shared -fPIC -O1 -o "$HERE/libgewin32stub.so" "$HERE/win32stub.c"
+gcc -shared -fPIC -O1 -o "$HERE/libgewin32stub.so" "$HERE/win32stub.c" "$HERE/overrides.c"

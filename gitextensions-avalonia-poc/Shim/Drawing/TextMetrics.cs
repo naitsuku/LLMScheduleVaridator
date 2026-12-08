@@ -7,9 +7,10 @@ namespace System.Drawing;
 /// <summary>Text measuring/drawing shared by Graphics, TextRenderer and control auto-sizing.</summary>
 internal static class TextMetrics
 {
-    public static TextLayout Layout(string text, Font font, AM.IBrush? brush = null, double maxWidth = double.PositiveInfinity, AM.TextAlignment align = AM.TextAlignment.Left, bool wrap = true)
+    public static TextLayout Layout(string text, Font font, AM.IBrush? brush = null, double maxWidth = double.PositiveInfinity, AM.TextAlignment align = AM.TextAlignment.Left, bool wrap = true, bool ellipsis = false)
         => new(text, font.Typeface, font.PixelSize, brush ?? AM.Brushes.Black, align,
             wrap && !double.IsInfinity(maxWidth) ? AM.TextWrapping.Wrap : AM.TextWrapping.NoWrap,
+            textTrimming: ellipsis ? AM.TextTrimming.CharacterEllipsis : null,
             maxWidth: double.IsInfinity(maxWidth) || maxWidth <= 0 ? double.PositiveInfinity : maxWidth,
             textDecorations: (font.Underline ? AM.TextDecorations.Underline : null));
 
@@ -26,10 +27,10 @@ internal static class TextMetrics
         return new Size((int)Math.Ceiling(s.Width), (int)Math.Ceiling(s.Height));
     }
 
-    public static void Draw(AM.DrawingContext ctx, string text, Font font, AM.IBrush brush, Rect bounds, StringAlignment h, StringAlignment v)
+    public static void Draw(AM.DrawingContext ctx, string text, Font font, AM.IBrush brush, Rect bounds, StringAlignment h, StringAlignment v, bool wrap = true, bool ellipsis = false)
     {
         double maxW = double.IsInfinity(bounds.Width) ? double.PositiveInfinity : bounds.Width;
-        TextLayout l = Layout(text, font, brush, maxW, h switch { StringAlignment.Center => AM.TextAlignment.Center, StringAlignment.Far => AM.TextAlignment.Right, _ => AM.TextAlignment.Left });
+        TextLayout l = Layout(text, font, brush, maxW, h switch { StringAlignment.Center => AM.TextAlignment.Center, StringAlignment.Far => AM.TextAlignment.Right, _ => AM.TextAlignment.Left }, wrap, ellipsis);
         double y = bounds.Y;
         if (!double.IsInfinity(bounds.Height))
         {

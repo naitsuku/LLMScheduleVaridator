@@ -327,7 +327,18 @@ public partial class Control : Component, IWin32Window, ISynchronizeInvoke, ICom
     }
 
     // ------------------------------------------------------------------ painting
-    public void Invalidate() { _native?.Painter?.InvalidateVisual(); _native?.InvalidateVisual(); }
+    public void Invalidate()
+    {
+        if (_native is null) return;
+        if (PaintLayer.InRender)
+        {
+            // OnPaint code may change state that invalidates (e.g. a column width); Avalonia forbids that during render.
+            Avalonia.Threading.Dispatcher.UIThread.Post(Invalidate, Avalonia.Threading.DispatcherPriority.Render);
+            return;
+        }
+        _native.Painter?.InvalidateVisual();
+        _native.InvalidateVisual();
+    }
     public void Invalidate(bool invalidateChildren) => Invalidate();
     public void Invalidate(Rectangle rc) => Invalidate();
     public void Invalidate(Rectangle rc, bool invalidateChildren) => Invalidate();

@@ -9,7 +9,16 @@ namespace System.Drawing;
 public abstract class Image : MarshalByRefObject, ICloneable, IDisposable
 {
     static Image() => System.Windows.Forms.Application.EnsureAvalonia();
-    internal AMI.Bitmap? AvaloniaBitmap { get; set; }
+    private AMI.Bitmap? _avaloniaBitmap;
+
+    /// <summary>The Avalonia bitmap; reading it first replays drawing queued by Graphics.FromImage.</summary>
+    internal AMI.Bitmap? AvaloniaBitmap
+    {
+        get { FlushPendingDrawing(); return _avaloniaBitmap; }
+        set => _avaloniaBitmap = value;
+    }
+    private protected AMI.Bitmap? RawAvaloniaBitmap => _avaloniaBitmap;
+    private protected virtual void FlushPendingDrawing() { }
     public abstract Size Size { get; }
     public int Width => Size.Width;
     public int Height => Size.Height;
@@ -51,6 +60,7 @@ public sealed class Bitmap : Image
     {
         _size = new Size(Math.Max(1, width), Math.Max(1, height));
         AvaloniaBitmap = new AMI.WriteableBitmap(new Avalonia.PixelSize(_size.Width, _size.Height), new Avalonia.Vector(96, 96), Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Premul);
+        _hasContent = false; // blank: no need to copy it into the render target
     }
     public Bitmap(int width, int height, Graphics g) : this(width, height) { }
     public Bitmap(Stream stream) { Load(new AMI.Bitmap(stream)); }
@@ -77,6 +87,51 @@ public sealed class Bitmap : Image
     }
 
     public override Size Size => _size;
+
+    private readonly object _pendingLock = new();
+    private List<Action<Avalonia.Media.DrawingContext>>? _pending;
+
+    /// <summary>Queues a drawing operation from Graphics.FromImage (possibly from a background thread).</summary>
+    internal void Enqueue(Action<Avalonia.Media.DrawingContext> op)
+    {
+        lock (_pendingLock) (_pending ??= []).Add(op);
+    }
+
+    private protected override void FlushPendingDrawing()
+    {
+        List<Action<Avalonia.Media.DrawingContext>>? ops;
+        lock (_pendingLock)
+        {
+            if (_pending is null || _pending.Count == 0) return;
+            if (!Avalonia.Threading.Dispatcher.UIThread.CheckAccess()) return; // replayed on the next UI-thread read
+            ops = _pending;
+            _pending = null;
+        }
+        AMI.RenderTargetBitmap target;
+        bool fresh = false;
+        if (RawAvaloniaBitmap is AMI.RenderTargetBitmap rtb) target = rtb;
+        else
+        {
+            target = new AMI.RenderTargetBitmap(new Avalonia.PixelSize(_size.Width, _size.Height));
+            fresh = true;
+        }
+        using (Avalonia.Media.DrawingContext ctx = target.CreateDrawingContext(fresh))
+        {
+            if (fresh && RawAvaloniaBitmap is { } src && _hasContent)
+            {
+                ctx.DrawImage(src, new Avalonia.Rect(0, 0, _size.Width, _size.Height));
+            }
+            foreach (Action<Avalonia.Media.DrawingContext> op in ops)
+            {
+                try { op(ctx); }
+                catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+            }
+        }
+        AvaloniaBitmap = target;
+        _hasContent = true;
+    }
+
+    private bool _hasContent = true;
     public override object Clone() => new Bitmap(this);
     public Bitmap Clone(Rectangle rect, PixelFormat format) => new(this);
     public static Bitmap FromHicon(IntPtr hicon) => new(16, 16);

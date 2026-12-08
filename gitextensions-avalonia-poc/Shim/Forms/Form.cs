@@ -164,6 +164,11 @@ public class Form : ContainerControl
         Native.IsVisible = true; // the top-level visibility is controlled by the Avalonia window itself
         AC.Window window = _window;
         window.Opened += (_, _) => ShimAutomation.OnShown(this, window);
+        if (Environment.GetEnvironmentVariable("GE_SHIM_TRACE_INPUT") == "1")
+        {
+            window.AddHandler(Avalonia.Input.InputElement.PointerPressedEvent, (_, e) => Console.Error.WriteLine($"[shim-input] window {Name} tunnel pressed src={(e.Source as Avalonia.Visual)?.GetType().Name} at {e.GetPosition(window)}"), Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
+            window.AddHandler(Avalonia.Input.InputElement.PointerWheelChangedEvent, (_, e) => Console.Error.WriteLine($"[shim-input] window {Name} wheel src={(e.Source as Avalonia.Visual)?.GetType().Name}"), Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
+        }
         ApplyWindowProps();
         _window.Width = ClientSize.Width;
         _window.Height = ClientSize.Height;

@@ -66,6 +66,7 @@ public partial class Control
 
     internal void InvalidateNativeArrange()
     {
+        if (PaintLayer.InRender) { Avalonia.Threading.Dispatcher.UIThread.Post(InvalidateNativeArrange, Avalonia.Threading.DispatcherPriority.Render); return; }
         _native?.InvalidateMeasure();
         _native?.InvalidateArrange();
     }
@@ -115,10 +116,13 @@ public partial class Control
         return false;
     }
 
+    private static readonly bool s_traceInput = Environment.GetEnvironmentVariable("GE_SHIM_TRACE_INPUT") == "1";
+
     private void WireInput(ShimHost host)
     {
         host.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
         {
+            if (s_traceInput) Console.Error.WriteLine($"[shim-input] pressed host={GetType().Name}({Name}) own={IsOwnEvent(e)} src={(e.Source as Visual)?.GetType().Name} handled={e.Handled}");
             if (!IsOwnEvent(e)) return;
             PointerPoint p = e.GetCurrentPoint(host);
             InputState.Update(e.KeyModifiers, p.Properties);
@@ -167,6 +171,7 @@ public partial class Control
 
         host.AddHandler(InputElement.KeyDownEvent, (_, e) =>
         {
+            if (s_traceInput) Console.Error.WriteLine($"[shim-input] key {e.Key} host={GetType().Name}({Name}) own={IsOwnEvent(e)} src={(e.Source as Visual)?.GetType().Name}");
             if (!IsOwnEvent(e)) return;
             KeyEventArgs args = InputState.ToKeyArgs(e);
             OnPreviewKeyDown(new PreviewKeyDownEventArgs(args.KeyData));
@@ -265,9 +270,20 @@ internal sealed class PaintLayer : AC.Control
     private readonly Control _owner;
     public PaintLayer(Control owner) { _owner = owner; IsHitTestVisible = false; }
 
+    [ThreadStatic] private static int t_renderDepth;
+    internal static bool InRender => t_renderDepth > 0;
+
     public override void Render(AM.DrawingContext context)
     {
-        using Graphics g = new(context);
-        _owner.RaisePaint(new PaintEventArgs(g, _owner.ClientRectangle));
+        t_renderDepth++;
+        try
+        {
+            using Graphics g = new(context);
+            _owner.RaisePaint(new PaintEventArgs(g, _owner.ClientRectangle));
+        }
+        finally
+        {
+            t_renderDepth--;
+        }
     }
 }
