@@ -218,15 +218,20 @@ public partial class Control : Component, IWin32Window, ISynchronizeInvoke, ICom
     {
         if (_handle != IntPtr.Zero) return;
         _handle = Interlocked.Increment(ref s_nextHandle);
+        MessageBridge.Register(_handle, this);
         _ = Native;
         OnHandleCreated(EventArgs.Empty);
     }
 
     protected void RecreateHandle() { }
+
+    /// <summary>Handles a Win32 message sent with SendMessage to this control's handle (see MessageBridge).</summary>
+    internal virtual IntPtr OnBridgedMessage(int msg, IntPtr wParam, IntPtr lParam) => IntPtr.Zero;
     protected virtual void DestroyHandle()
     {
         if (_handle == IntPtr.Zero) return;
         OnHandleDestroyed(EventArgs.Empty);
+        MessageBridge.Unregister(_handle);
         _handle = IntPtr.Zero;
     }
 

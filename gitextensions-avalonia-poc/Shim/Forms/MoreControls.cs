@@ -6,44 +6,6 @@ using AM = Avalonia.Media;
 
 namespace System.Windows.Forms;
 
-public class RichTextBox : TextBoxBase
-{
-    public RichTextBox() { Multiline = true; }
-    protected override Size DefaultSize => new(100, 96);
-    public string Rtf { get => Text; set => Text = value; }
-    public string SelectedRtf { get => SelectedText; set => SelectedText = value; }
-    public int[] SelectionTabs { get; set; } = [];
-    public string UndoActionName => "";
-    public string RedoActionName => "";
-    public Color SelectionColor { get; set; }
-    public Color SelectionBackColor { get; set; }
-    public Font? SelectionFont { get; set; }
-    public HorizontalAlignment SelectionAlignment { get; set; }
-    public bool DetectUrls { get; set; } = true;
-    public RichTextBoxScrollBars ScrollBars { get; set; } = RichTextBoxScrollBars.Both;
-    public float ZoomFactor { get; set; } = 1f;
-    public bool AutoWordSelection { get; set; }
-    public int BulletIndent { get; set; }
-    public bool EnableAutoDragDrop { get; set; }
-    public int RightMargin { get; set; }
-    public int SelectionIndent { get; set; }
-    public int SelectionHangingIndent { get; set; }
-    public int SelectionCharOffset { get; set; }
-    public bool SelectionProtected { get; set; }
-    public int Find(string str) => Text.IndexOf(str, StringComparison.Ordinal);
-    public int Find(string str, RichTextBoxFinds options) => Find(str);
-    public int Find(string str, int start, RichTextBoxFinds options) => Text.IndexOf(str, start, StringComparison.Ordinal);
-    public void LoadFile(string path) => Text = File.ReadAllText(path);
-    public void SaveFile(string path) => File.WriteAllText(path, Text);
-    public event LinkClickedEventHandler? LinkClicked;
-    public event EventHandler? SelectionChanged;
-    public event ContentsResizedEventHandler? ContentsResized;
-    public event EventHandler? VScroll;
-    public event EventHandler? HScroll;
-    protected virtual void OnLinkClicked(LinkClickedEventArgs e) => LinkClicked?.Invoke(this, e);
-    protected virtual void OnSelectionChanged(EventArgs e) => SelectionChanged?.Invoke(this, e);
-}
-
 public class LinkClickedEventArgs : EventArgs
 {
     public LinkClickedEventArgs(string? linkText) { LinkText = linkText; }

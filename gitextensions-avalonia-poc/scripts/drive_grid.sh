@@ -23,6 +23,7 @@ eval "$(xdotool getwindowgeometry --shell "$win")"
 echo "window $WINDOW at $X,$Y ${WIDTH}x$HEIGHT"
 gx=$((X + 700)); gy=$((Y + 150))   # a point inside the revision grid
 shot 01_loaded
+if [ -n "$LINK_XY" ]; then xdotool mousemove $((X + ${LINK_XY% *})) $((Y + ${LINK_XY#* })); sleep 0.5; xdotool click 1; shot 01b_link_click; fi
 xdotool mousemove $gx $gy; xdotool click --repeat 5 --delay 50 5; shot 02_wheel_down
 xdotool mousemove $gx $((gy + 40)); sleep 0.3; xdotool click 1; shot 03_click_row
 xdotool key Down Down Down; shot 04_key_down

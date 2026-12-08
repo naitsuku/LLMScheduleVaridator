@@ -47,6 +47,18 @@ public partial class Control
 
     internal virtual void OnNativeCreated() { }
 
+    /// <summary>Replaces the native content control (e.g. when a property change needs a different Avalonia control).</summary>
+    internal void RecreateContentNative()
+    {
+        if (_native is null) return;
+        if (ContentNative is not null) _native.Children.Remove(ContentNative);
+        ContentNative = CreateContentNative();
+        if (ContentNative is not null) _native.Children.Insert(Math.Min(1, _native.Children.Count), ContentNative);
+        UpdateNativeAppearance();
+        UpdateNativeText();
+        InvalidateNativeArrange();
+    }
+
     internal void SyncNativeChildren()
     {
         if (_native is null) return;

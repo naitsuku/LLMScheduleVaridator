@@ -76,6 +76,23 @@ xvfb-run -a -s "-screen 0 1400x900x24" scripts/drive_grid.sh $GE_WORK/demo/big $
 `GE_SHIM_TRACE_INPUT=1` を付けると、ポインタやキー入力の経路をログに出力します。
 
 未対応:
-- 下ペインのコミット情報（アバターしか出ない）
 - グラフ上でのホバー時のツールチップ
 - 行単位の再描画（現在は全体を再描画）
+
+## コミット情報欄（RevisionInfo / CommitInfo）
+
+上流の `CommitInfo` は `RichTextBox` に `SetXHTMLText` で書式付きテキストを流し込み、リンクの URL を `\v`（非表示文字）でリンク直後に埋め込み、`EM_GETCHARFORMAT` で1文字ずつ書式を読み戻してリンクを解決します。これを無改変で動かすため次を実装しました。
+
+- `RichTextBox`（`Shim/Forms/RichTextBox.cs`）: 文字単位の書式モデル（太字・斜体・下線・取り消し線・リンク・非表示・上付き/下付き・色・フォント・サイズ）と段落書式（箇条書き・配置）。読み取り専用は Avalonia の `SelectableTextBlock` に Inline として描画、編集可能は従来どおり `TextBox`
+- RTF のサブセット（`\v` 非表示、`\par`、`\u`）の `Rtf`/`SelectedRtf` 入出力、`SelectionTabs` によるタブ揃え、`DetectUrls`、`LinkClicked`、`ContentsResized`
+- `SendMessage` のブリッジ: `Win32Stub/overrides.c` の `SendMessage*` が管理側コールバックへ転送し、`MessageBridge` が偽 HWND から Control を引いて `OnBridgedMessage` へ渡す。`EM_GET/SETCHARFORMAT`、`EM_GET/SETPARAFORMAT`、`EM_SETEVENTMASK`、`EM_GET/SETSCROLLPOS`、`WM_SETREDRAW` に対応
+
+表示される内容: アバター、作成者・日付・コミットハッシュ・子/親コミット（リンク）、コミットメッセージ本文、含まれるブランチ/タグ、派生元タグ。リンクをクリックすると該当コミットへ移動します。
+
+```bash
+LINK_XY="490 367" xvfb-run -a -s "-screen 0 1400x900x24" scripts/drive_grid.sh $GE_WORK/demo/big $GE_WORK/shots/c4   # 親コミットのリンクをクリック
+```
+
+`GE_SHIM_TRACE_RTB=1` で RichTextBox の再構築とメッセージをログ出力します。
+
+既知の問題: 「Commit hash:」ラベルがタブ位置より長く、値の列がわずかにずれる。
