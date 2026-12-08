@@ -47,3 +47,35 @@ xvfb-run -a -s "-screen 0 1400x900x24" scripts/run_app.sh 40 /tmp/shot.png brows
 - `GE_SHIM_AUTOCLOSE="FormChooseTranslation=Cancel,Form=No"` — 指定フォームを自動で閉じる
 - `GE_SOFTWARE_RENDERING=1` — X11 でソフトウェア描画を使う
 - `GE_AVALONIA_LOG=Warning` — Avalonia のログを標準エラーへ
+
+## リビジョングラフ（FormBrowse）
+
+上流コード（`RevisionDataGridView` / `RevisionGraphColumnProvider` など）は無改変のまま、互換レイヤ側の実装で以下が動作します。
+
+- グラフ列（レーン、マージ曲線、ブランチ色、ノード形状）、メッセージ・アバター・作成者・日付・コミットID列、参照ラベル
+- 縦スクロール（ホイール・スクロールバー・キーボード）と Shift+ホイールの横スクロール
+- 行選択：クリック、Ctrl/Shift による複数選択、↑↓/PageUp/PageDown/Home/End、右クリックのコンテキストメニュー
+
+主な実装ポイント:
+
+| 問題 | 対処 |
+|---|---|
+| `DpiUtil` が `GetDeviceCaps` スタブの 0 を受けて全寸法を 0 倍していた | `Win32Stub/overrides.c` で 96 DPI を返す（`GE_DPI` で変更可） |
+| グラフはキャッシュ用 Bitmap にバックグラウンドスレッドで描画し、`Graphics` を保持し続ける | Bitmap 向け `Graphics` は描画操作をキューに積み、UI スレッドで Bitmap が読まれる時に `RenderTargetBitmap` へ再生する |
+| GDI+ の `SetClip` は置き換え、`Clear(Transparent)` は画素の置き換え | 変換とクリップの状態を描画操作ごとにスナップショット。Bitmap 上の `Clear` は Skia で実行 |
+| DataGridView が簡易描画のみだった | 表示順の列、Fill 列、`CellFormatting`/`CellPainting`、セルごとのクリップ、スクロールバー、選択、ヒットテスト、セルのマウスイベントを実装 |
+| 空文字のツールチップが空のポップアップを開き、クリックを奪っていた | 空文字ではツールチップを出さない。`Active`/`Popup` に対応 |
+
+動作確認:
+
+```bash
+scripts/make_demo_repo.sh $GE_WORK/demo/big 300          # 分岐・マージ・タグを含むテストリポジトリ
+xvfb-run -a -s "-screen 0 1400x900x24" scripts/drive_grid.sh $GE_WORK/demo/big $GE_WORK/shots/d1   # xdotool で操作して撮影
+```
+
+`GE_SHIM_TRACE_INPUT=1` を付けると、ポインタやキー入力の経路をログに出力します。
+
+未対応:
+- 下ペインのコミット情報（アバターしか出ない）
+- グラフ上でのホバー時のツールチップ
+- 行単位の再描画（現在は全体を再描画）

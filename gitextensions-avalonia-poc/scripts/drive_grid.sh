@@ -30,5 +30,8 @@ xdotool keydown shift key Down Down keyup shift; shot 05_shift_select
 xdotool key End; shot 06_end
 xdotool key Home; shot 07_home
 xdotool key Page_Down; shot 08_pagedown
+xdotool mousemove $gx $((gy + 60)); sleep 0.3; xdotool click 3; shot 09_context_menu
+xdotool key Escape; sleep 0.5
+xdotool mousemove $((X + 330)) $((gy + 20)); sleep 2.5; shot 10_hover_graph
 kill $pid 2>/dev/null; sleep 1; kill -9 $pid 2>/dev/null
 grep -v '^\[win32stub\]' "$out/app.log" | head -20
