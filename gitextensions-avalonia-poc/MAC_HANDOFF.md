@@ -100,10 +100,10 @@ Linux で動作確認済みの項目です。macOS でも同じに動くかを�
 |---|---|
 | `bootstrap.sh`（SDK 取得から上流ビルドまで） | ○ 約1分半。Win32 スタブは arm64/x86_64 のユニバーサル dylib |
 | FormBrowse：リビジョングラフ、アバター、コミット情報欄（リンク付き） | ○ Linux と同等。日付は日本語の書式で表示 |
-| FormBrowse：グラフ上のブランチ/タグのラベル | × Apple git 2.39 では一覧取得が失敗する（git 2.43 以上で解決する見込み） |
+| FormBrowse：グラフ上のブランチ/タグのラベル | ○ Homebrew git 2.56 で表示（Apple git 2.39 では一覧取得が失敗する） |
 | commit / about / branch / checkout / tag / stash / remotes / settings / merge / pull / push / init の各画面 | ○ 12 画面すべて例外なしで表示 |
 | コミット画面・スタッシュ画面のファイル一覧 | × 空のまま（Linux でも同じ。互換レイヤの TreeView が OwnerDraw に未対応。Mac 固有ではない） |
 | 左ペインのブランチツリー | △ ルートノードだけで、展開されない（Linux でも同じ） |
-| ダッシュボードからリポジトリを開く | × ツールバーの下が真っ白 → 修正済み（空の左右 ToolStripPanel が全幅を取っていた。Linux でも再現） |
+| ダッシュボードからリポジトリを開く | × ツールバーの下が真っ白 → 修正済み、Mac 実機で確認（空の左右 ToolStripPanel が全幅を取っていた。Linux でも再現） |
 
 Mac 固有で見つかった問題は 3 件（表 4 の【実機で確認】の行）。対処済みは UI カルチャの固定だけで、残る 2 件（git のバージョン、ディスプレイのスリープ）は環境側の問題。
