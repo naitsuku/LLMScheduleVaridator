@@ -17,7 +17,7 @@ internal static class StartupHook
 
     public static void Initialize()
     {
-        string stubPath = Environment.GetEnvironmentVariable("GE_WIN32STUB") ?? Path.Combine(AppContext.BaseDirectory, "libgewin32stub.so");
+        string stubPath = Environment.GetEnvironmentVariable("GE_WIN32STUB") ?? Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsMacOS() ? "libgewin32stub.dylib" : "libgewin32stub.so");
         if (OperatingSystem.IsWindows() || !File.Exists(stubPath)) return;
         s_stub = NativeLibrary.Load(stubPath);
         AppDomain.CurrentDomain.AssemblyLoad += (_, e) => Register(e.LoadedAssembly);

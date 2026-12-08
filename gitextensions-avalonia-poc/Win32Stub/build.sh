@@ -1,5 +1,5 @@
 #!/bin/bash
-# Generates no-op exports for the Win32 entry points GitExtensions P/Invokes (entries.txt) and builds the .so.
+# Generates no-op exports for the Win32 entry points GitExtensions P/Invokes (entries.txt) and builds the .so (Linux) or .dylib (macOS).
 # entries.txt is produced by tools/PInvokeScan over the built assemblies.
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -14,4 +14,9 @@ HERE=$(cd "$(dirname "$0")" && pwd)
     [ -n "$n" ] && echo "static int seen_$n; long $n(void){ note(\"$n\", &seen_$n); return 0; }"
   done < "$HERE/entries.txt"
 } > "$HERE/win32stub.c"
-gcc -shared -fPIC -O1 -o "$HERE/libgewin32stub.so" "$HERE/win32stub.c" "$HERE/overrides.c"
+if [ "$(uname -s)" = Darwin ]; then
+  # Universal binary so that both Apple silicon and Intel Macs (and Rosetta) can load it.
+  clang -dynamiclib -O1 -arch arm64 -arch x86_64 -o "$HERE/libgewin32stub.dylib" "$HERE/win32stub.c" "$HERE/overrides.c"
+else
+  gcc -shared -fPIC -O1 -o "$HERE/libgewin32stub.so" "$HERE/win32stub.c" "$HERE/overrides.c"
+fi

@@ -1,0 +1,38 @@
+# Builds the PoC on a macOS runner, starts FormBrowse on a demo repository and uploads screenshots.
+# Manual only (Actions > macos-smoke > Run workflow): macOS runners consume private-repo minutes at 10x.
+name: macos-smoke
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: macOS runner label (macos-15 = Apple silicon, macos-15-intel = Intel)
+        default: macos-15
+jobs:
+  smoke:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 60
+    env:
+      GE_WORK: ${{ github.workspace }}/ge-work
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bootstrap (SDK, upstream, build)
+        run: scripts/bootstrap.sh
+      - name: Run FormBrowse and capture
+        run: |
+          mkdir -p shots
+          export GE_SHIM_CAPTURE_DIR=$PWD/shots GE_SHIM_CAPTURE_DELAY=15000 GE_ISOLATED_HOME=1
+          export GE_SHIM_AUTOCLOSE="FormChooseTranslation=Cancel,Form=No,FormSettings=Cancel"
+          scripts/run.sh browse "$GE_WORK/demo/big" > shots/app.log 2>&1 &
+          pid=$!
+          sleep 60
+          screencapture -x shots/screen.png || true
+          kill $pid 2>/dev/null || true; sleep 2; kill -9 $pid 2>/dev/null || true
+          grep -iE "exception|error" shots/app.log | head -40 || true
+          ls -la shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macos-smoke-${{ inputs.runner }}
+          path: |
+            shots/
+            ${{ env.GE_WORK }}/build.log

@@ -2,3 +2,7 @@ bin/
 obj/
 out/
 *.so
+*.dylib
+# The parent repository ignores */build/; this one must be tracked.
+!build/
+ge-work/

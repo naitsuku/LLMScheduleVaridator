@@ -3,7 +3,7 @@
 GitExtensions(WinForms 製の Windows 向け Git GUI)を macOS / Linux で動かすための検証です。
 Avalonia 12 上に `System.Windows.Forms` / `System.Drawing` の互換レイヤを実装し、上流コードをほぼ無改変のままビルド・実行します。
 
-> このディレクトリは LLMScheduleVaridator 本体とは無関係の検証コードです。
+> 上流 GitExtensions は GPL-3.0 です。互換レイヤと組み合わせて配布する場合はライセンスに注意してください。
 
 ## 構成
 
@@ -21,19 +21,13 @@ Avalonia 12 上に `System.Windows.Forms` / `System.Drawing` の互換レイヤ�
 
 ## 準備
 
-作業ディレクトリ(`GE_WORK`)に以下を置きます。
-
-- `dotnet/` — .NET SDK 10(`dotnet-install.sh --channel 10.0 --install-dir $GE_WORK/dotnet`)
-- `src/gitextensions/` — 上流のクローン(サブモジュール込み)と `upstream-patch/*.patch` の適用
-
 ```sh
-export GE_WORK=/path/to/work
-git clone --recurse-submodules https://github.com/gitextensions/gitextensions $GE_WORK/src/gitextensions
-git -C $GE_WORK/src/gitextensions apply $PWD/upstream-patch/AppSettings-nonwindows.patch
-mkdir -p $GE_WORK/src/gitextensions/artifacts/Debug/bin/GitExtensions/net10.0/Plugins
-build/setup.sh          # Win32 スタブと StartupHook
-build/build.sh $GE_WORK/src/gitextensions/src/app/GitExtensions/GitExtensions.csproj
+export GE_WORK=~/ge-work        # 作業ディレクトリ（SDK、上流ソース、ビルド成果物、デモリポジトリ）
+scripts/bootstrap.sh            # .NET 10 SDK、上流（検証済みコミットに固定）とパッチ、Win32 スタブ、ビルド、デモリポジトリ
+scripts/run.sh browse $GE_WORK/demo/big
 ```
+
+macOS での検証手順とチェックリストは [MAC_HANDOFF.md](MAC_HANDOFF.md) を参照してください。
 
 ## 実行
 

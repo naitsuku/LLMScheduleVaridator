@@ -1,0 +1,82 @@
+<Project>
+  <!-- Injected via -p:CustomAfterMicrosoftCommonTargets=... so that upstream project files stay untouched.
+       Replaces Windows Forms with the Avalonia-based compatibility layer for non-Windows targets. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' != 'GitExtensions.Forms.Avalonia' and '$(MSBuildProjectName)' != 'PlatformStubs'">
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <WarningLevel>0</WarningLevel>
+    <NoWarn>$(NoWarn);CS8600;CS8601;CS8602;CS8603;CS8604;CS8618;CS8625;CS0618;CS1591;CS1573;CA1416;VSTHRD001;VSTHRD002;VSTHRD003;VSTHRD010;VSTHRD100;VSTHRD101;VSTHRD103;VSTHRD104;VSTHRD105;VSTHRD110;VSTHRD200;RS0030;RS0031</NoWarn>
+    <RunAnalyzers>false</RunAnalyzers>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'GitExtensions.Forms.Avalonia' and '$(MSBuildProjectName)' != 'PlatformStubs' and '$(TargetFrameworkIdentifier)' == '.NETCoreApp'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../Shim/GitExtensions.Forms.Avalonia.csproj" />
+    <Using Include="System.Drawing" />
+    <Using Include="System.Windows.Forms" />
+    <!-- Windows-desktop-only packages (they pull Microsoft.WindowsDesktop.App transitively). -->
+    <PackageReference Remove="AppInsights.WindowsDesktop" />
+    <PackageReference Remove="Microsoft-WindowsAPICodePack-Core" />
+    <PackageReference Remove="Microsoft-WindowsAPICodePack-Shell" />
+  </ItemGroup>
+  <!-- Cross-platform replacements for the removed packages. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'GitUI' or '$(MSBuildProjectName)' == 'GitExtensions'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../PlatformStubs/PlatformStubs.csproj" />
+    <PackageReference Include="Microsoft.ApplicationInsights" VersionOverride="2.22.0" />
+  </ItemGroup>
+
+  <!--
+    .resx files reference "System.Drawing.Bitmap, System.Drawing" etc. On non-Windows the framework's System.Drawing
+    facade does not contain these types, so resource deserialization would fail at runtime. Before resources are
+    generated, a copy of each .resx is redirected to the compatibility assembly (and relative file references are made
+    absolute). Manifest resource names are computed from the original items and are preserved.
+  -->
+  <UsingTask TaskName="RedirectResxTypes" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Resources ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <OutputDirectory ParameterType="System.String" Required="true" />
+      <Result ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var result = new System.Collections.Generic.List<Microsoft.Build.Framework.ITaskItem>();
+        foreach (var item in Resources)
+        {
+            string path = item.GetMetadata("FullPath");
+            if (!path.EndsWith(".resx", StringComparison.OrdinalIgnoreCase) || !File.Exists(path)) { result.Add(item); continue; }
+            string text = File.ReadAllText(path);
+            string dir = Path.GetDirectoryName(path);
+            string updated = Regex.Replace(text, @"System\.Drawing\.(Bitmap|Icon|Font|Image), System\.Drawing(, Version=[^""<;]*PublicKeyToken=[0-9a-f]+)?", "System.Drawing.$1, System.Windows.Forms");
+            updated = Regex.Replace(updated, @"System\.Windows\.Forms\.(ImageListStreamer|Padding), System\.Windows\.Forms(, Version=[^""<;]*PublicKeyToken=[0-9a-f]+)?", "System.Windows.Forms.$1, System.Windows.Forms");
+            // Relative file references are resolved relative to the .resx location: make them absolute.
+            updated = Regex.Replace(updated, @"<value>([^<;]+);(System\.[^<]+)</value>", m =>
+            {
+                string file = m.Groups[1].Value;
+                if (Path.IsPathRooted(file) || !m.Groups[2].Value.Contains(",")) return m.Value;
+                string candidate = Path.GetFullPath(Path.Combine(dir, file.Replace('\\', Path.DirectorySeparatorChar)));
+                return File.Exists(candidate) ? "<value>" + candidate + ";" + m.Groups[2].Value + "</value>" : m.Value;
+            });
+            if (updated == text) { result.Add(item); continue; }
+            string hash = ((uint)path.GetHashCode()).ToString("x8");
+            string target = Path.Combine(OutputDirectory, hash + "_" + Path.GetFileName(path));
+            Directory.CreateDirectory(OutputDirectory);
+            if (!File.Exists(target) || File.ReadAllText(target) != updated) File.WriteAllText(target, updated);
+            var copy = new Microsoft.Build.Utilities.TaskItem(target);
+            item.CopyMetadataTo(copy);
+            result.Add(copy);
+        }
+        Result = result.ToArray();
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="RedirectResxTypesForCrossPlatform" AfterTargets="CreateManifestResourceNames" BeforeTargets="CoreResGen;GenerateResource"
+          Condition="'$(MSBuildProjectName)' != 'GitExtensions.Forms.Avalonia' and '$(MSBuildProjectName)' != 'PlatformStubs'">
+    <RedirectResxTypes Resources="@(EmbeddedResource)" OutputDirectory="$(IntermediateOutputPath)xplat-resx">
+      <Output TaskParameter="Result" ItemName="_XplatEmbeddedResource" />
+    </RedirectResxTypes>
+    <ItemGroup>
+      <EmbeddedResource Remove="@(EmbeddedResource)" />
+      <EmbeddedResource Include="@(_XplatEmbeddedResource)" />
+    </ItemGroup>
+  </Target>
+</Project>
