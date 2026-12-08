@@ -1,0 +1,49 @@
+# GitExtensions on Avalonia — 互換レイヤ PoC
+
+GitExtensions(WinForms 製の Windows 向け Git GUI)を macOS / Linux で動かすための検証です。
+Avalonia 12 上に `System.Windows.Forms` / `System.Drawing` の互換レイヤを実装し、上流コードをほぼ無改変のままビルド・実行します。
+
+> このディレクトリは LLMScheduleVaridator 本体とは無関係の検証コードです。
+
+## 構成
+
+| パス | 内容 |
+| --- | --- |
+| `Shim/` | 互換レイヤ。アセンブリ名は `System.Windows.Forms`(Windows 以外で WinForms の代わりに参照される) |
+| `Shim/Generated/` | 参照アセンブリから生成した列挙型・Brushes/Pens(`tools/StubGen`) |
+| `PlatformStubs/` | Windows 専用ライブラリ(WindowsAPICodePack Taskbar、WIC、SystemEvents、DirectorySearcher など)の API 互換スタブ |
+| `build/CrossPlatform.targets` | ビルド注入。互換レイヤ参照、Windows 専用パッケージ除外、.resx の型名書き換え |
+| `build/BeforeTfm.targets` | `net10.0-windows` 固定のプロジェクトを `net10.0` に変更 |
+| `StartupHook/`, `Win32Stub/` | 検証用の仮措置。Win32 の P/Invoke を「0 を返すだけ」のネイティブライブラリに振り替える |
+| `upstream-patch/` | 上流に必要だった最小限の変更(`AppSettings.cs` 29 行) |
+| `scripts/` | Xvfb 上での起動・画面取り込み用スクリプト |
+| `tools/` | 補助ツール(P/Invoke 一覧、型一覧、スモークテストなど) |
+
+## 準備
+
+作業ディレクトリ(`GE_WORK`)に以下を置きます。
+
+- `dotnet/` — .NET SDK 10(`dotnet-install.sh --channel 10.0 --install-dir $GE_WORK/dotnet`)
+- `src/gitextensions/` — 上流のクローン(サブモジュール込み)と `upstream-patch/*.patch` の適用
+
+```sh
+export GE_WORK=/path/to/work
+git clone --recurse-submodules https://github.com/gitextensions/gitextensions $GE_WORK/src/gitextensions
+git -C $GE_WORK/src/gitextensions apply $PWD/upstream-patch/AppSettings-nonwindows.patch
+mkdir -p $GE_WORK/src/gitextensions/artifacts/Debug/bin/GitExtensions/net10.0/Plugins
+build/setup.sh          # Win32 スタブと StartupHook
+build/build.sh $GE_WORK/src/gitextensions/src/app/GitExtensions/GitExtensions.csproj
+```
+
+## 実行
+
+```sh
+xvfb-run -a -s "-screen 0 1400x900x24" scripts/run_app.sh 40 /tmp/shot.png browse /path/to/repo
+```
+
+環境変数(互換レイヤ側の開発用機能):
+
+- `GE_SHIM_CAPTURE_DIR` / `GE_SHIM_CAPTURE_DELAY` — 表示された各フォームを PNG に保存
+- `GE_SHIM_AUTOCLOSE="FormChooseTranslation=Cancel,Form=No"` — 指定フォームを自動で閉じる
+- `GE_SOFTWARE_RENDERING=1` — X11 でソフトウェア描画を使う
+- `GE_AVALONIA_LOG=Warning` — Avalonia のログを標準エラーへ

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- API-compatible stubs for Windows-only libraries referenced by GitExtensions (taskbar, WIC, UI Automation, designers).
+       All of them are guarded by OperatingSystem.IsWindows()/IsPlatformSupported checks upstream. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>14</LangVersion>
+    <AssemblyName>GitExtensions.PlatformStubs</AssemblyName>
+    <NoWarn>$(NoWarn);CS0067</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Shim/GitExtensions.Forms.Avalonia.csproj" />
+  </ItemGroup>
+</Project>

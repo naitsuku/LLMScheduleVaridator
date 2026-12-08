@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup><Reference Include="$(GE_WORK)/src/gitextensions/artifacts/Debug/bin/GitExtensions/net10.0/GitCommands.dll" />
+  <Reference Include="$(GE_WORK)/src/gitextensions/artifacts/Debug/bin/GitExtensions/net10.0/GitExtensions.Extensibility.dll" /></ItemGroup>
+</Project>
