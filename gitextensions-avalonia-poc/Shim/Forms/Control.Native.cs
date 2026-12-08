@@ -17,6 +17,7 @@ public partial class Control
 
     /// <summary>The Avalonia visual representing this control (created on demand).</summary>
     internal ShimHost Native => _native ?? CreateNativeTree();
+    internal ShimHost? NativeOrNull => _native;
 
     /// <summary>The native Avalonia control providing the look and behaviour (e.g. a Button). Null for plain containers.</summary>
     internal AC.Control? ContentNative { get; private set; }

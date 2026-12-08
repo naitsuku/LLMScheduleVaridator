@@ -126,6 +126,14 @@ public sealed class FolderBrowserDialog : CommonDialog
     public Guid? ClientGuid { get; set; }
     protected override bool RunDialog(IWin32Window? owner)
     {
+        // Test automation: GE_SHIM_FOLDER_PICK=<path> answers the picker without showing it.
+        if (Environment.GetEnvironmentVariable("GE_SHIM_FOLDER_PICK") is { Length: > 0 } picked)
+        {
+            SelectedPath = picked;
+            SelectedPaths = [picked];
+            return true;
+        }
+
         if (StorageProvider(owner) is not { } sp) return false;
         string start = !string.IsNullOrEmpty(SelectedPath) ? SelectedPath : InitialDirectory;
         IReadOnlyList<IStorageFolder> folders = RunModal(async () => await sp.OpenFolderPickerAsync(new FolderPickerOpenOptions

@@ -71,6 +71,8 @@ Linux で動作確認済みの項目です。macOS でも同じに動くかを�
 |---|---|
 | `GE_SHIM_CAPTURE_DIR` / `GE_SHIM_CAPTURE_DELAY` | 表示された各フォームを PNG に保存する（ディレクトリと遅延 ms） |
 | `GE_SHIM_AUTOCLOSE` | `FormType=Cancel,...` の形で、指定フォームを自動で閉じる |
+| `GE_SHIM_DUMP_DIR` | 表示中の各フォームのコントロールツリー（表示状態・位置と大きさ）を5秒ごとにテキストで書き出す |
+| `GE_SHIM_FOLDER_PICK` | フォルダ選択ダイアログを出さずに、指定したパスを選んだことにする（自動テスト用） |
 | `GE_SHIM_TRACE_INPUT=1` | ポインタやキー入力の経路をログ出力 |
 | `GE_SHIM_TRACE_RTB=1` | RichTextBox の再構築と EM_* メッセージをログ出力 |
 | `GE_WIN32STUB_LOG=1` | スタブ化された Win32 API の初回呼び出しをログ出力 |
@@ -102,5 +104,6 @@ Linux で動作確認済みの項目です。macOS でも同じに動くかを�
 | commit / about / branch / checkout / tag / stash / remotes / settings / merge / pull / push / init の各画面 | ○ 12 画面すべて例外なしで表示 |
 | コミット画面・スタッシュ画面のファイル一覧 | × 空のまま（Linux でも同じ。互換レイヤの TreeView が OwnerDraw に未対応。Mac 固有ではない） |
 | 左ペインのブランチツリー | △ ルートノードだけで、展開されない（Linux でも同じ） |
+| ダッシュボードからリポジトリを開く | × ツールバーの下が真っ白 → 修正済み（空の左右 ToolStripPanel が全幅を取っていた。Linux でも再現） |
 
 Mac 固有で見つかった問題は 3 件（表 4 の【実機で確認】の行）。対処済みは UI カルチャの固定だけで、残る 2 件（git のバージョン、ディスプレイのスリープ）は環境側の問題。

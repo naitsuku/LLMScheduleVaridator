@@ -55,22 +55,28 @@ public class ToolStripPanel : ContainerControl
     public Orientation Orientation { get; set; }
     public Padding RowMargin { get; set; }
     public bool Locked { get; set; }
+
+    // As in WinForms, a panel docked left/right stacks its strips vertically.
+    private bool IsVertical => Dock is DockStyle.Left or DockStyle.Right || (Dock is not (DockStyle.Top or DockStyle.Bottom) && Orientation == Orientation.Vertical);
+
     internal override Size GetPreferredSizeCore(Size proposedSize)
     {
-        int h = 0;
-        foreach (Control c in Controls) if (c.Visible) h = Math.Max(h, c.Height);
-        return new Size(proposedSize.Width, h);
+        // Auto-sized to the strips it holds across the docking edge (0 when empty), full length along it.
+        int thickness = 0;
+        foreach (Control c in Controls) if (c.VisibleSelf) thickness = Math.Max(thickness, IsVertical ? c.Width : c.Height);
+        return IsVertical ? new Size(thickness, proposedSize.Height) : new Size(proposedSize.Width, thickness);
     }
+
     protected override void OnLayout(LayoutEventArgs e)
     {
-        // ToolStrips are laid out left to right in one row.
-        int x = 0;
+        // ToolStrips are laid out in one row (one column when vertical).
+        int pos = 0;
         for (int i = Controls.Count - 1; i >= 0; i--)
         {
             Control c = Controls[i];
-            if (!c.Visible) continue;
-            c.SetBounds(x, 0, c.Width, c.Height);
-            x += c.Width;
+            if (!c.VisibleSelf) continue;
+            if (IsVertical) { c.SetBounds(0, pos, c.Width, c.Height); pos += c.Height; }
+            else { c.SetBounds(pos, 0, c.Width, c.Height); pos += c.Width; }
         }
     }
 }
